@@ -14,6 +14,7 @@ GlobalFonts.registerFromPath(font("geist-mono-500.woff"), "Geist Mono Medium");
 const W = 1000;
 const DIMENSIONS = {
   tall: { height: 700, ring: 0.43, rowH: 96, reserve: 90 },
+  wide: { height: 524, ring: 0.35, rowH: 84, reserve: 70 },
   compact: { height: 500, ring: 0.29, rowH: 68, reserve: 50 },
 };
 
@@ -63,8 +64,9 @@ const fieldRows = {
 };
 
 export async function drawCard(countdown, m, guild) {
-  const { height: H, ring, rowH, reserve } = DIMENSIONS[countdown.dimensions] ?? DIMENSIONS.tall;
   const authorHeight = guild?.name ? 96 : 0;
+  const layout = countdown.dimensions === "compact" ? "compact" : authorHeight ? "wide" : "tall";
+  const { height: H, ring, rowH, reserve } = DIMENSIONS[layout];
   const canvas = createCanvas(W, H + authorHeight);
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "middle";
@@ -151,9 +153,10 @@ export async function drawCard(countdown, m, guild) {
     .filter(Boolean);
   const right = W - padX;
 
-  const ringSize = W * ring;
+  const wideTable = layout === "wide" && rows.length > 0;
+  const ringSize = W * ring * (wideTable ? 0.95 : 1);
   const cx = rows.length ? padX + ringSize * 0.468 : W / 2;
-  const cy = (blockH + H - reserve) / 2;
+  const cy = (blockH + H - reserve) / 2 + (wideTable ? 12 : 0);
   const radius = ringSize * 0.46;
 
   ctx.lineWidth = ringSize * 0.016;
