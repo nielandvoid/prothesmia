@@ -10,18 +10,6 @@ export function cardName(label) {
   return `${slug || "card"}-${hash}.png`;
 }
 
-function updatedAt(now, timeZone) {
-  const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone }).format(now);
-  const time = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZoneName: "short",
-    timeZone,
-  }).format(now);
-  return `${date.toLowerCase()}, ${time.toUpperCase()}`;
-}
-
 export function buildContainer(countdown, now, emoji = "") {
   const gallery = {
     type: 12,
@@ -32,7 +20,7 @@ export function buildContainer(countdown, now, emoji = "") {
   };
   const footer = {
     type: 10,
-    content: `-# ${emoji ? `${emoji} ` : ""}updated ${updatedAt(now, countdown.timeZone)}  |  [prothesmia.xyz](https://prothesmia.xyz)`,
+    content: `-# ${emoji ? `${emoji} ` : ""}<t:${Math.floor(now.getTime() / 1000)}:t>  |  [prothesmia.xyz](https://prothesmia.xyz)`,
   };
   const detail = countdown.thumbnail ? {
     type: 9,

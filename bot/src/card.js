@@ -64,7 +64,7 @@ const fieldRows = {
 
 export async function drawCard(countdown, m, guild) {
   const { height: H, ring, rowH, reserve } = DIMENSIONS[countdown.dimensions] ?? DIMENSIONS.tall;
-  const authorHeight = guild?.name ? 76 : 0;
+  const authorHeight = guild?.name ? 88 : 0;
   const canvas = createCanvas(W, H + authorHeight);
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "middle";
@@ -74,6 +74,8 @@ export async function drawCard(countdown, m, guild) {
 
   if (authorHeight) {
     const icon = guild.icon ? await loadImage(guild.icon).catch(() => null) : null;
+    ctx.save();
+    ctx.translate(20, 12);
     ctx.save();
     ctx.beginPath();
     ctx.arc(22, 25, 22, 0, Math.PI * 2);
@@ -92,8 +94,9 @@ export async function drawCard(countdown, m, guild) {
     ctx.fillStyle = color.fg;
     ctx.font = '29px "Geist"';
     let name = guild.name;
-    while (ctx.measureText(name).width > W - 70) name = [...name].slice(0, -2).join("") + "…";
+    while (ctx.measureText(name).width > W - 101) name = [...name].slice(0, -2).join("") + "…";
     ctx.fillText(name, 61, 24);
+    ctx.restore();
   }
   ctx.translate(0, authorHeight);
   ctx.beginPath();

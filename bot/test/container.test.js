@@ -8,6 +8,14 @@ const now = new Date("2026-12-19T12:00:00Z");
 const filename = cardName(countdown.label);
 const image = `https://cdn.discordapp.com/attachments/1/2/${filename}?ex=abc`;
 
+test("Discord renders the refresh time in each viewer's timezone", () => {
+  const at = new Date("2026-12-19T12:00:00.999Z");
+  const expected = `-# <t:${now.getTime() / 1000}:t>  |  [prothesmia.xyz](https://prothesmia.xyz)`;
+  for (const timeZone of ["Asia/Kolkata", "America/New_York"]) {
+    assert.equal(buildContainer({ ...countdown, timeZone }, at).components[1].content, expected);
+  }
+});
+
 test("the footer reuses a single application emoji across refreshes", async t => {
   const client = connect("test");
   const calls = [];
@@ -21,7 +29,7 @@ test("the footer reuses a single application emoji across refreshes", async t =>
   assert.equal(first, second);
   assert.deepEqual(calls, ["GET", "POST"]);
   const footer = buildContainer(countdown, now, first).components.at(-1);
-  assert.match(footer.content, /^-# <:prothesmia:123> updated .*  \|  \[prothesmia.xyz\]/);
+  assert.match(footer.content, /^-# <:prothesmia:123> <t:\d+:t>  \|  \[prothesmia.xyz\]/);
 });
 
 test("countdowns migrate in place, refresh and remove only the bot's own gallery", async (t) => {
