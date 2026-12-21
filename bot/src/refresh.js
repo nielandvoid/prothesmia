@@ -1,6 +1,6 @@
 import { measure, intervalOf } from "./time.js";
 import { drawCard } from "./card.js";
-import { buildEmbed, cardName } from "./embed.js";
+import { buildContainer, cardName } from "./container.js";
 
 const HOUR = 3600000;
 
@@ -22,10 +22,14 @@ export const postsLater = (countdown, now = new Date()) =>
   Boolean(countdown.postAt) && new Date(countdown.postAt) > now;
 
 export async function refreshOne(db, client, countdown, now = new Date()) {
-  const png = await drawCard(countdown, measure(countdown, now));
+  const [guild, emoji] = await Promise.all([
+    client.guildProfile(countdown.guildId).catch(() => null),
+    client.footerEmoji(),
+  ]);
+  const png = await drawCard(countdown, measure(countdown, now), guild);
   const result = await client.publish({
     channelId: countdown.channelId,
-    embed: buildEmbed(countdown, now),
+    container: buildContainer(countdown, now, emoji),
     png,
     filename: cardName(countdown.label),
   });

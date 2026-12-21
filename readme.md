@@ -11,17 +11,17 @@ reddit: [developers.reddit.com/apps/prothesmia](https://developers.reddit.com/ap
 
 ## what's in here
 
-- `bot/` - the discord bot. plain node, no framework. it takes slash commands over http and edits an embed on a schedule
+- `bot/` - the discord bot. plain node, no framework. it takes slash commands over http and edits a Components V2 container on a schedule
 - `devvit/` - the reddit app. devvit web, typescript. a custom post that draws the card in realtime
 - `site/` - prothesmia.xyz. plain html, css and js, deployed by github pages from `.github/workflows/pages.yml`
 
-the two cards do indeed look alike, but the discord one is drawn as a png and attached to an embed and the reddit one is simple html, css and svg.
+the two cards do indeed look alike, but the discord one is drawn as a png and displayed in a media gallery and the reddit one is simple html, css and svg.
 
 ## discord bot
 
 1. invite the bot to your server
 2. in the channel you want, use `/countdown set` with your config
-3. leave it. the embed edits itself on the interval you set, 1 to 24 hours
+3. leave it. the card updates on the interval you set, 1 to 24 hours
 
 it needs `view channels`, `send messages`, `embed links`, `attach files` and `read message history`, and uses no privileged intents. the channel can stay read-only. commands need the `manage server` permission. several countdowns can share a channel.
 
@@ -41,7 +41,7 @@ config
 - `start` - when the countdown began, before the date; optional. the ring fills gradually from `start` if set
 - `tag` - small text in the top corner, `none` to hide
 - `fields` - beside the ring: `target`, `timeLeft`, `elapsed`, or `none` for just the ring
-- `thumbnail` - an image url for the top-right corner of the embed
+- `thumbnail` - an image URL beside the footer
 - `dimensions` - `tall` (default) / `compact`
 - `ring` - `default` / `pride` / `trans`
 - `interval` - hours between updates, `1` to `24`; defaults to `1`

@@ -1,6 +1,6 @@
 import { validZone, parseInstant } from "./zone.js";
 import { refreshOne, postsLater, nextRefresh } from "./refresh.js";
-import { cardName } from "./embed.js";
+import { cardName } from "./container.js";
 import {
   MIN_INTERVAL_HOURS,
   MAX_INTERVAL_HOURS,
@@ -26,7 +26,7 @@ const settings = (editing) => [
   option("start", "start date; none to clear"),
   option("tag", "small text in the top corner, none to hide it, default for the label"),
   option("fields", "rows beside the ring: target, timeLeft, elapsed, none or default"),
-  option("thumbnail", "image url for the embed corner, none to clear"),
+  option("thumbnail", "image URL beside the footer; none to clear"),
   {
     ...option("dimensions", "card shape, defaults to tall"),
     choices: [
@@ -65,7 +65,7 @@ const picker = { ...option("label", "countdown label"), autocomplete: true };
 
 export const command = {
   name: "countdown",
-  description: "configure countdown embeds and refresh intervals",
+  description: "configure countdown cards and refresh intervals",
   default_member_permissions: String(MANAGE_GUILD),
   dm_permission: false,
   options: [
@@ -103,7 +103,7 @@ export const helpCommand = {
 };
 
 export const helpText = [
-  "**/countdown** needs the manage server permission. each countdown is one embed, edited on a schedule.",
+  "**/countdown** needs the manage server permission. each countdown is one card, edited on a schedule.",
   "",
   "`/countdown set` post or replace a countdown in this channel",
   "`/countdown configure` change settings on one that already exists",
@@ -117,7 +117,7 @@ export const helpText = [
   "`start` optional start date; must precede `date`",
   "`tag` small text in the top-right corner, none to hide",
   "`fields` beside the ring: target, timeLeft, elapsed, or none for nothing",
-  "`thumbnail` an image url for the top-right corner / thumbnail of the embed",
+  "`thumbnail` image URL beside the footer; `none` to clear",
   "`dimensions` tall by default, or compact",
   "`ring` default / pride / trans",
   "`schedule` now / start / custom",

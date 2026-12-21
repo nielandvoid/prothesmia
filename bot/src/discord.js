@@ -1,12 +1,19 @@
+import { readFile } from "node:fs/promises";
+
 const API = "https://discord.com/api/v10";
 const SUPPRESS_NOTIFICATIONS = 1 << 12;
+const IS_COMPONENTS_V2 = 1 << 15;
 const BUMP_LIFETIME = 5000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function imageName(message) {
-  const url = message.embeds[0]?.image?.url;
-  return url ? new URL(url).pathname.split("/").pop() : null;
+  const container = message.components?.find((part) => part.type === 17);
+  const gallery = container?.components.find((part) => part.type === 12);
+  const url = gallery?.items[0]?.media?.url ?? message.embeds?.[0]?.image?.url;
+  if (!url) return null;
+  if (url.startsWith("attachment://")) return url.slice("attachment://".length);
+  return new URL(url).pathname.split("/").pop();
 }
 
 export function connect(token) {
@@ -60,14 +67,23 @@ export function connect(token) {
     return true;
   }
 
-  async function publish({ channelId, embed, png, filename }) {
+  async function publish({ channelId, container, png, filename }) {
     const existing = await locate(channelId, filename);
+    const payload = {
+      flags: IS_COMPONENTS_V2,
+      components: [container],
+      allowed_mentions: { parse: [] },
+    };
 
     if (existing) {
+      if (!(existing.flags & IS_COMPONENTS_V2)) {
+        payload.content = null;
+        payload.embeds = [];
+      }
       await request(
         "PATCH",
         `/channels/${channelId}/messages/${existing.id}`,
-        form({ embeds: [embed] }, png, filename),
+        form(payload, png, filename),
       );
       return { action: "edited", id: existing.id };
     }
@@ -75,7 +91,7 @@ export function connect(token) {
     const created = await request(
       "POST",
       `/channels/${channelId}/messages`,
-      form({ embeds: [embed], flags: SUPPRESS_NOTIFICATIONS, allowed_mentions: { parse: [] } }, png, filename),
+      form({ ...payload, flags: IS_COMPONENTS_V2 | SUPPRESS_NOTIFICATIONS }, png, filename),
     );
     return { action: "posted", id: created.id };
   }
@@ -94,5 +110,32 @@ export function connect(token) {
     return sent;
   }
 
-  return { publish, remove, flash };
+  async function guildProfile(id) {
+    const { name, icon } = await request("GET", `/guilds/${id}`);
+    if (!icon) return { name };
+    const bytes = await fetch(`https://cdn.discordapp.com/icons/${id}/${icon}.png?size=128`, {
+      signal: AbortSignal.timeout(5000),
+    }).then(res => res.ok ? res.arrayBuffer() : null).catch(() => null);
+    return { name, icon: bytes && Buffer.from(bytes) };
+  }
+
+  async function resolveEmoji() {
+    const path = `/applications/${process.env.DISCORD_APP_ID}/emojis`;
+    const { items } = await request("GET", path);
+    const name = "prothesmia";
+    let emoji = items.find(item => item.name === name);
+    if (!emoji) {
+      const image = await readFile(new URL("../avatar.png", import.meta.url), "base64");
+      emoji = await request("POST", path, { name, image: `data:image/png;base64,${image}` });
+    }
+    return `<:${name}:${emoji.id}>`;
+  }
+
+  let emoji;
+  const footerEmoji = () => emoji ??= resolveEmoji().catch(error => {
+    console.error(`footer emoji: ${error.message}`);
+    return "";
+  });
+
+  return { publish, remove, flash, guildProfile, footerEmoji };
 }

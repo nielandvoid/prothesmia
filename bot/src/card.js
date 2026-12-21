@@ -1,4 +1,4 @@
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
 import { fileURLToPath } from "node:url";
 import { headline, timeLeft, dateText, intervalOf } from "./time.js";
 import { ringPaint } from "./ring.js";
@@ -62,15 +62,43 @@ const fieldRows = {
   elapsed: (countdown, m) => m.elapsed === null ? null : ["elapsed", `${Math.round(m.elapsed * 100)}%`],
 };
 
-export async function drawCard(countdown, m) {
+export async function drawCard(countdown, m, guild) {
   const { height: H, ring, rowH, reserve } = DIMENSIONS[countdown.dimensions] ?? DIMENSIONS.tall;
-  const canvas = createCanvas(W, H);
+  const authorHeight = guild?.name ? 76 : 0;
+  const canvas = createCanvas(W, H + authorHeight);
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "middle";
 
   const padX = W * 0.05;
   const padBottom = W * 0.04;
 
+  if (authorHeight) {
+    const icon = guild.icon ? await loadImage(guild.icon).catch(() => null) : null;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(22, 25, 22, 0, Math.PI * 2);
+    ctx.clip();
+    if (icon) {
+      ctx.drawImage(icon, 0, 3, 44, 44);
+    } else {
+      ctx.fillStyle = color.line;
+      ctx.fill();
+      ctx.fillStyle = color.fg;
+      ctx.font = '24px "Geist"';
+      ctx.textAlign = "center";
+      ctx.fillText([...guild.name][0], 22, 24);
+    }
+    ctx.restore();
+    ctx.fillStyle = color.fg;
+    ctx.font = '29px "Geist"';
+    let name = guild.name;
+    while (ctx.measureText(name).width > W - 70) name = [...name].slice(0, -2).join("") + "…";
+    ctx.fillText(name, 61, 24);
+  }
+  ctx.translate(0, authorHeight);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, W, H, 14);
+  ctx.clip();
   ctx.fillStyle = color.bg;
   ctx.fillRect(0, 0, W, H);
 

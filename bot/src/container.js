@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 
-const ICON = "https://prothesmia.xyz/assets/192x192.png";
-
 export function cardName(label) {
   const slug = label
     .toLowerCase()
@@ -24,15 +22,22 @@ function updatedAt(now, timeZone) {
   return `${date.toLowerCase()}, ${time.toUpperCase()}`;
 }
 
-export function buildEmbed(countdown, now) {
-  const embed = {
-    color: 0x4a4a4a,
-    image: { url: `attachment://${cardName(countdown.label)}` },
-    footer: { text: `prothesmia.xyz / updated ${updatedAt(now, countdown.timeZone)}` },
+export function buildContainer(countdown, now, emoji = "") {
+  const gallery = {
+    type: 12,
+    items: [{
+      media: { url: `attachment://${cardName(countdown.label)}` },
+      description: `${countdown.tag ?? countdown.label} countdown`.trim().slice(0, 1024),
+    }],
   };
-  if (countdown.thumbnail) {
-    embed.thumbnail = { url: countdown.thumbnail };
-    embed.author = { name: "προθεσμία", icon_url: ICON };
-  }
-  return embed;
+  const footer = {
+    type: 10,
+    content: `-# ${emoji ? `${emoji} ` : ""}updated ${updatedAt(now, countdown.timeZone)} | [prothesmia.xyz](https://prothesmia.xyz)`,
+  };
+  const detail = countdown.thumbnail ? {
+    type: 9,
+    components: [footer],
+    accessory: { type: 11, media: { url: countdown.thumbnail } },
+  } : footer;
+  return { type: 17, components: [gallery, detail] };
 }
