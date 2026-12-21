@@ -21,7 +21,7 @@ test("the footer reuses a single application emoji across refreshes", async t =>
   assert.equal(first, second);
   assert.deepEqual(calls, ["GET", "POST"]);
   const footer = buildContainer(countdown, now, first).components.at(-1);
-  assert.match(footer.content, /^-# <:prothesmia:123> updated .* \| \[prothesmia.xyz\]/);
+  assert.match(footer.content, /^-# <:prothesmia:123> updated .*  \|  \[prothesmia.xyz\]/);
 });
 
 test("countdowns migrate in place, refresh and remove only the bot's own gallery", async (t) => {

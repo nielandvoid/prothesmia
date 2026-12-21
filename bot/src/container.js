@@ -32,7 +32,7 @@ export function buildContainer(countdown, now, emoji = "") {
   };
   const footer = {
     type: 10,
-    content: `-# ${emoji ? `${emoji} ` : ""}updated ${updatedAt(now, countdown.timeZone)} | [prothesmia.xyz](https://prothesmia.xyz)`,
+    content: `-# ${emoji ? `${emoji} ` : ""}updated ${updatedAt(now, countdown.timeZone)}  |  [prothesmia.xyz](https://prothesmia.xyz)`,
   };
   const detail = countdown.thumbnail ? {
     type: 9,
