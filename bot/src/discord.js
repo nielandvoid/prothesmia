@@ -67,7 +67,7 @@ export function connect(token) {
     return true;
   }
 
-  async function publish({ channelId, container, png, filename }) {
+  async function publish({ channelId, container, png, filename, repost = false }) {
     const existing = await locate(channelId, filename);
     const payload = {
       flags: IS_COMPONENTS_V2,
@@ -75,7 +75,7 @@ export function connect(token) {
       allowed_mentions: { parse: [] },
     };
 
-    if (existing) {
+    if (existing && !repost) {
       if (!(existing.flags & IS_COMPONENTS_V2)) {
         payload.content = null;
         payload.embeds = [];
@@ -93,6 +93,12 @@ export function connect(token) {
       `/channels/${channelId}/messages`,
       form({ ...payload, flags: IS_COMPONENTS_V2 | SUPPRESS_NOTIFICATIONS }, png, filename),
     );
+    if (existing) {
+      await request("DELETE", `/channels/${channelId}/messages/${existing.id}`).catch((error) =>
+        console.error(`${channelId}: could not delete previous card ${existing.id}: ${error.message}`),
+      );
+      return { action: "reposted", id: created.id };
+    }
     return { action: "posted", id: created.id };
   }
 

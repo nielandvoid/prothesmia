@@ -32,6 +32,7 @@ export async function refreshOne(db, client, countdown, now = new Date()) {
     container: buildContainer(countdown, now, emoji),
     png,
     filename: cardName(countdown.label),
+    repost: Boolean(countdown.repost),
   });
   await db.markRefreshed(countdown.channelId, countdown.label, now);
   return result;

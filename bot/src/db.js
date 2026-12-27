@@ -3,7 +3,7 @@ import { createClient } from "@libsql/client/web";
 const FIELDS = [
   "id", "guild_id", "channel_id", "label", "date", "start", "tag", "time_zone",
   "fields", "thumbnail", "dimensions", "interval_hours", "refreshed_at", "ring_style",
-  "schedule", "post_at", "bump", "bump_interval", "bumped_at",
+  "schedule", "post_at", "bump", "bump_interval", "bumped_at", "repost",
 ];
 
 export async function openDatabase({ url, authToken }) {
@@ -26,7 +26,7 @@ export async function openDatabase({ url, authToken }) {
   `);
 
   const { rows: columns } = await db.execute("pragma table_info(countdowns)");
-  for (const [name, type] of [["dimensions", "text"], ["interval_hours", "integer"], ["refreshed_at", "text"], ["ring_style", "text"], ["schedule", "text"], ["post_at", "text"], ["bump", "integer"], ["bump_interval", "integer"], ["bumped_at", "text"]]) {
+  for (const [name, type] of [["dimensions", "text"], ["interval_hours", "integer"], ["refreshed_at", "text"], ["ring_style", "text"], ["schedule", "text"], ["post_at", "text"], ["bump", "integer"], ["bump_interval", "integer"], ["bumped_at", "text"], ["repost", "integer"]]) {
     if (!columns.some((column) => column.name === name)) {
       await db.execute(`alter table countdowns add column ${name} ${type}`);
     }
@@ -52,6 +52,7 @@ export async function openDatabase({ url, authToken }) {
     bump: Number(row.bump) === 1,
     bumpIntervalHours: row.bump_interval === null ? undefined : Number(row.bump_interval),
     bumpedAt: row.bumped_at ?? undefined,
+    repost: Number(row.repost) === 1,
   });
 
   return {
@@ -79,8 +80,8 @@ export async function openDatabase({ url, authToken }) {
     async save(c) {
       await db.execute({
         sql: `
-          insert into countdowns (guild_id, channel_id, label, date, start, tag, time_zone, fields, thumbnail, dimensions, interval_hours, ring_style, schedule, post_at, bump, bump_interval, bumped_at)
-          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          insert into countdowns (guild_id, channel_id, label, date, start, tag, time_zone, fields, thumbnail, dimensions, interval_hours, ring_style, schedule, post_at, bump, bump_interval, bumped_at, repost)
+          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           on conflict (channel_id, label) do update set
             date = excluded.date,
             start = excluded.start,
@@ -95,7 +96,8 @@ export async function openDatabase({ url, authToken }) {
             post_at = excluded.post_at,
             bump = excluded.bump,
             bump_interval = excluded.bump_interval,
-            bumped_at = case when excluded.bump = 1 then coalesce(countdowns.bumped_at, excluded.bumped_at) else null end
+            bumped_at = case when excluded.bump = 1 then coalesce(countdowns.bumped_at, excluded.bumped_at) else null end,
+            repost = excluded.repost
         `,
         args: [
           c.guildId,
@@ -115,6 +117,7 @@ export async function openDatabase({ url, authToken }) {
           c.bump ? 1 : 0,
           c.bumpIntervalHours ?? null,
           c.bump ? new Date().toISOString() : null,
+          c.repost ? 1 : 0,
         ],
       });
     },

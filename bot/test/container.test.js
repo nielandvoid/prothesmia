@@ -73,3 +73,32 @@ test("countdowns migrate in place, refresh and remove only the bot's own gallery
   assert.equal(writes[3].method, "DELETE");
   for (const write of writes.slice(1)) assert.ok(write.url.endsWith("/channels/1/messages/10"));
 });
+
+test("repost posts the new card before deleting the previous one and keeps old card on failure", async (t) => {
+  const client = connect("test");
+  const container = buildContainer(countdown, now);
+  const input = { channelId: "1", filename, container, png: new Uint8Array([1]), repost: true };
+  const filled = buildContainer(countdown, now);
+  filled.components[0].items[0].media.url = image;
+  const recent = [{ id: "10", author: { id: "bot" }, flags: 32768, components: [filled] }];
+  const writes = [];
+  let failPost = false;
+
+  t.mock.method(globalThis, "fetch", async (url, { method, body }) => {
+    if (method === "GET") return Response.json(url.endsWith("@me") ? { id: "bot" } : recent);
+    if (method === "POST" && failPost) return new Response("boom", { status: 500 });
+    writes.push({ method, url, payload: body && JSON.parse(body.get("payload_json")) });
+    return method === "DELETE" ? new Response(null, { status: 204 }) : Response.json({ id: "20" });
+  });
+
+  const result = await client.publish(input);
+  assert.deepEqual(result, { action: "reposted", id: "20" });
+  assert.deepEqual(writes.map((w) => w.method), ["POST", "DELETE"]);
+  assert.equal(writes[0].payload.flags, 32768 | 4096);
+  assert.ok(writes[1].url.endsWith("/channels/1/messages/10"));
+
+  writes.length = 0;
+  failPost = true;
+  await assert.rejects(() => client.publish(input), /500 boom/);
+  assert.deepEqual(writes, []);
+});

@@ -52,6 +52,7 @@ const settings = (editing) => [
     choices: SCHEDULES.map((name) => ({ name, value: name })),
   },
   option("post_at", "post time for a custom schedule, like 2027-01-04 09:00"),
+  { ...option("repost", "posts a new card instead of editing the same; looks cleaner."), type: 5 },
   { ...option("bump", "post a short message that deletes itself, to wake the channel; on or off"), type: 5 },
   {
     ...option("bump-interval", `hours between bumps, ${MIN_BUMP_HOURS} to ${MAX_BUMP_HOURS}, defaults to ${DEFAULT_BUMP_HOURS}`),
@@ -123,6 +124,7 @@ export const helpText = [
   "`schedule` now / start / custom",
   "`post_at` the post time for a custom schedule; must be before the date",
   `\`interval\` hours between updates, ${MIN_INTERVAL_HOURS} to ${MAX_INTERVAL_HOURS}; defaults to ${MIN_INTERVAL_HOURS}`,
+  "`repost` posts a new card instead of editing the same; looks cleaner.",
   "`bump` on or off; a short message that deletes itself after 5 seconds, to wake the channel",
   `\`bump-interval\` hours between bumps, ${MIN_BUMP_HOURS} to ${MAX_BUMP_HOURS}; defaults to ${DEFAULT_BUMP_HOURS}`,
   "",
@@ -173,6 +175,7 @@ function build(values, interaction) {
     intervalHours = values.interval;
   }
 
+  const repost = values.repost === true;
   const bump = values.bump === true;
 
   let bumpIntervalHours;
@@ -218,6 +221,7 @@ function build(values, interaction) {
       postAt: postAt?.toISOString(),
       bump,
       bumpIntervalHours,
+      repost,
     },
   };
 }
@@ -235,6 +239,7 @@ function asInput(row) {
   if (row.schedule === "custom") input.post_at = row.postAt;
   if (row.bump) input.bump = true;
   if (row.bumpIntervalHours) input["bump-interval"] = row.bumpIntervalHours;
+  if (row.repost) input.repost = true;
   return input;
 }
 
@@ -259,8 +264,8 @@ function describe(row) {
     `tag ${tag}, fields ${fields}, dimensions ${row.dimensions ?? "tall"}, ring ${row.ringStyle ?? "default"}`,
     `thumbnail ${row.thumbnail ?? "none"}`,
     row.bump
-      ? `bump every ${bumpIntervalOf(row)}h${row.bumpedAt ? `, last ${stamp(row.bumpedAt, "R")}` : ""}`
-      : "bump off",
+      ? `bump every ${bumpIntervalOf(row)}h${row.bumpedAt ? `, last ${stamp(row.bumpedAt, "R")}` : ""}, repost ${row.repost ? "on" : "off"}`
+      : `bump off, repost ${row.repost ? "on" : "off"}`,
     refreshed,
   ].join("\n");
 }
